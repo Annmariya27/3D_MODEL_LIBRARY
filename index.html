@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="en" class="dark h-full">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>3D Model Library</title>
+
+     Tailwind CSS CDN 
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      // Tailwind config - dark mode and Material-like palette
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              primary: { DEFAULT: '#3B82F6' }, // Blue 500
+              accent: { DEFAULT: '#22D3EE' }, // Cyan 400
+              surface: '#111827', // Slate 900
+              surface2: '#1F2937', // Gray 800
+              border: '#374151', // Gray 700
+            },
+            boxShadow: {
+              // Material-like elevation
+              md2: '0 4px 12px rgba(0,0,0,0.35)',
+              lg2: '0 10px 24px rgba(0,0,0,0.35)',
+            },
+            transitionTimingFunction: {
+              'material': 'cubic-bezier(0.2, 0.0, 0, 1)',
+            },
+          },
+        },
+      }
+    </script>
+
+     Google Fonts: Roboto (Material recommendation) 
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+    <style>
+      /* Apply Roboto globally */
+      html, body { font-family: 'Roboto', system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, "Noto Sans", sans-serif; }
+      /* Ripple effect */
+      .ripple-container { position: relative; overflow: hidden; }
+      .ripple {
+        position: absolute; border-radius: 9999px; transform: scale(0);
+        animation: ripple 600ms ease-out; background: rgba(255, 255, 255, 0.35); pointer-events: none;
+      }
+      @keyframes ripple { to { transform: scale(4); opacity: 0; } }
+      /* Scrollbar subtle styling */
+      * { scrollbar-color: #374151 transparent; scrollbar-width: thin; }
+    </style>
+  </head>
+  <body class="h-full bg-surface text-white">
+     App Shell 
+    <header class="sticky top-0 z-40 bg-surface/80 backdrop-blur border-b border-border">
+      <div class="mx-auto max-w-7xl px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div aria-hidden="true" class="h-9 w-9 rounded-lg bg-primary/15 grid place-items-center shadow-md2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-primary" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2l9 5-9 5-9-5 9-5Zm0 7l9 5-9 5-9-5 9-5Z"/>
+            </svg>
+          </div>
+          <h1 class="text-lg font-semibold tracking-tight text-balance">3D Model Library</h1>
+        </div>
+
+        <div id="session-info" class="hidden items-center gap-3">
+          <span id="user-email" class="text-sm text-gray-300"></span>
+          <button id="logout-btn" class="ripple-container inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-medium text-white shadow-md hover:bg-primary/90 transition ease-material">
+            <span>Logout</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+     Loading overlay for initial auth state 
+    <div id="loading-overlay" class="fixed inset-0 grid place-items-center bg-surface transition opacity-100 pointer-events-auto z-50">
+      <div class="flex flex-col items-center gap-4">
+        <div class="h-10 w-10 rounded-full border-4 border-white/20 border-t-primary animate-spin" aria-hidden="true"></div>
+        <p class="text-sm text-gray-300">Checking your session...</p>
+      </div>
+    </div>
+
+     Main Container 
+    <main class="mx-auto max-w-7xl p-4">
+       Auth View 
+      <section id="auth-view" class="hidden">
+        <div class="mx-auto max-w-md">
+          <div class="rounded-xl bg-surface2 border border-border shadow-lg2 overflow-hidden">
+            <div class="border-b border-border px-6 py-4">
+              <div class="inline-flex rounded-lg p-1 bg-surface ring-1 ring-inset ring-border">
+                <button id="tab-login" class="ripple-container px-4 py-2 text-sm font-medium rounded-md hover:bg-white/5 transition ease-material">Login</button>
+                <button id="tab-register" class="ripple-container px-4 py-2 text-sm font-medium rounded-md hover:bg-white/5 transition ease-material">Register</button>
+              </div>
+            </div>
+            <div class="p-6 space-y-8">
+               Login Form 
+              <form id="login-form" class="space-y-4">
+                <div>
+                  <label for="login-email" class="block text-sm text-gray-300">Email</label>
+                  <input id="login-email" type="email" required class="mt-1 w-full rounded-md bg-surface border border-border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/60" placeholder="you@example.com" />
+                </div>
+                <div>
+                  <label for="login-password" class="block text-sm text-gray-300">Password</label>
+                  <input id="login-password" type="password" required class="mt-1 w-full rounded-md bg-surface border border-border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/60" placeholder="••••••••" />
+                </div>
+                <button type="submit" class="ripple-container w-full rounded-md bg-primary px-4 py-2 text-sm font-medium hover:bg-primary/90 shadow-md transition ease-material">Sign In</button>
+                <p id="login-error" class="text-sm text-red-400 hidden"></p>
+              </form>
+
+               Register Form 
+              <form id="register-form" class="space-y-4 hidden">
+                <div>
+                  <label for="reg-username" class="block text-sm text-gray-300">Username</label>
+                  <input id="reg-username" type="text" required minlength="3" class="mt-1 w-full rounded-md bg-surface border border-border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/60" placeholder="Your username" />
+                </div>
+                <div>
+                  <label for="reg-email" class="block text-sm text-gray-300">Email</label>
+                  <input id="reg-email" type="email" required class="mt-1 w-full rounded-md bg-surface border border-border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/60" placeholder="you@example.com" />
+                </div>
+                <div>
+                  <label for="reg-password" class="block text-sm text-gray-300">Password</label>
+                  <input id="reg-password" type="password" required minlength="6" class="mt-1 w-full rounded-md bg-surface border border-border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/60" placeholder="Min 6 characters" />
+                </div>
+                <button type="submit" class="ripple-container w-full rounded-md bg-primary px-4 py-2 text-sm font-medium hover:bg-primary/90 shadow-md transition ease-material">Create Account</button>
+                <p id="register-error" class="text-sm text-red-400 hidden"></p>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
+       App View 
+      <section id="app-view" class="hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6">
+           Left Column: Profile + Upload 
+          <div class="space-y-4 lg:space-y-6">
+             Profile Card 
+            <div class="rounded-xl bg-surface2 border border-border shadow-lg2 overflow-hidden">
+              <div class="px-5 py-4 border-b border-border">
+                <h2 class="text-base font-semibold">Profile</h2>
+              </div>
+              <div class="p-5 space-y-3 text-sm">
+                <div class="flex items-center justify-between">
+                  <span class="text-gray-400">UID</span>
+                  <code id="profile-uid" class="text-gray-200"></code>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-gray-400">Email</span>
+                  <span id="profile-email" class="text-gray-200"></span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-gray-400">Username</span>
+                  <span id="profile-username" class="text-gray-200"></span>
+                </div>
+              </div>
+            </div>
+
+             Upload Card 
+            <div class="rounded-xl bg-surface2 border border-border shadow-lg2 overflow-hidden">
+              <div class="px-5 py-4 border-b border-border">
+                <h2 class="text-base font-semibold">Upload 3D Model</h2>
+                <p class="mt-1 text-xs text-gray-400">Supported: .glb, .gltf, .obj, .fbx, .stl (Preview image optional)</p>
+              </div>
+              <form id="upload-form" class="p-5 space-y-4">
+                <div>
+                  <label class="block text-sm text-gray-300" for="model-name">Model Name</label>
+                  <input id="model-name" required class="mt-1 w-full rounded-md bg-surface border border-border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/60" placeholder="e.g., Low Poly Tree" />
+                </div>
+                <div>
+                  <label class="block text-sm text-gray-300" for="model-desc">Description</label>
+                  <textarea id="model-desc" rows="3" class="mt-1 w-full rounded-md bg-surface border border-border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/60" placeholder="A short description..."></textarea>
+                </div>
+                <div class="grid grid-cols-1 gap-4">
+                  <div>
+                    <label class="block text-sm text-gray-300" for="model-file">3D Model File</label>
+                    <input id="model-file" type="file" accept=".glb,.gltf,.obj,.fbx,.stl,.zip" required class="mt-1 w-full text-sm file:mr-4 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-2 file:text-white hover:file:bg-primary/90" />
+                  </div>
+                  <div>
+                    <label class="block text-sm text-gray-300" for="preview-image">Preview Image (optional)</label>
+                    <input id="preview-image" type="file" accept="image/*" class="mt-1 w-full text-sm file:mr-4 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-2 file:text-white hover:file:bg-primary/90" />
+                     show image while uploading 
+                    <div id="preview-container" class="mt-3 hidden">
+                      <p class="text-xs text-gray-400 mb-2">Preview</p>
+                      <img id="preview-img" class="w-full rounded-lg border border-border shadow-md object-cover max-h-56" alt="Selected preview image" />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-3 pt-2">
+                  <button type="submit" id="upload-btn" class="ripple-container inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white shadow-md hover:bg-primary/90 transition ease-material disabled:opacity-50 disabled:cursor-not-allowed">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 16l4-5h-3V4h-2v7H8l4 5Zm-7 2h14v2H5v-2Z"/></svg>
+                    <span>Upload</span>
+                  </button>
+                  <div class="flex-1">
+                    <div class="w-full h-2 rounded-full bg-surface overflow-hidden">
+                      <div id="upload-progress" class="h-full w-0 bg-accent transition-[width] ease-material duration-200"></div>
+                    </div>
+                    <p id="upload-status" class="mt-1 text-xs text-gray-400"></p>
+                  </div>
+                </div>
+                <p id="upload-error" class="text-sm text-red-400 hidden"></p>
+              </form>
+            </div>
+          </div>
+
+           Right Column: Gallery 
+          <div class="lg:col-span-2">
+            <div class="rounded-xl bg-surface2 border border-border shadow-lg2 overflow-hidden">
+              <div class="px-5 py-4 border-b border-border flex items-center justify-between">
+                <div>
+                  <h2 class="text-base font-semibold">Model Gallery</h2>
+                  <p class="text-xs text-gray-400">Live updates as new models are uploaded</p>
+                </div>
+                <div class="hidden md:flex items-center gap-2">
+                  <button id="refresh-gallery" class="ripple-container rounded-md px-3 py-2 text-xs font-medium bg-surface border border-border hover:bg-white/5 transition ease-material">Refresh</button>
+                </div>
+              </div>
+              <div id="gallery-grid" class="p-5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                 Cards injected here 
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+     Toasts 
+    <div id="toast-container" class="fixed top-4 right-4 z-[60] space-y-2"></div>
+
+     Firebase + App Logic 
+    <script type="module">
+      // Firebase v10 ESM imports
+      import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.4/firebase-app.js'
+      import {
+        getAuth, onAuthStateChanged, createUserWithEmailAndPassword,
+        signInWithEmailAndPassword, signOut, updateProfile
+      } from 'https://www.gstatic.com/firebasejs/10.12.4/firebase-auth.js'
+      import {
+        getFirestore, doc, setDoc, collection, addDoc, serverTimestamp,
+        onSnapshot, query, orderBy, getDoc, runTransaction, increment, limit
+      } from 'https://www.gstatic.com/firebasejs/10.12.4/firebase-firestore.js'
+      import {
+        getStorage, ref as storageRef, uploadBytesResumable, getDownloadURL
+      } from 'https://www.gstatic.com/firebasejs/10.12.4/firebase-storage.js'
+
+      const firebaseConfig = {
+        apiKey: "YOUR_API_KEY",
+        authDomain: "YOUR_AUTH_DOMAIN",
+        projectId: "YOUR_PROJECT_ID",
+        storageBucket: "YOUR_STORAGE_BUCKET",
+        messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+        appId: "YOUR_APP_ID",
+      }
+
+      const APP_ID = '3d-model-library'
+
+      // Initialize Firebase
+      const app = initializeApp(firebaseConfig)
+      const auth = getAuth(app)
+      const db = getFirestore(app)
+      const storage = getStorage(app)
+
+      // Elements
+      const loadingOverlay = document.getElementById('loading-overlay')
+      const authView = document.getElementById('auth-view')
+      const appView = document.getElementById('app-view')
+      const sessionInfo = document.getElementById('session-info')
+      const userEmailEl = document.getElementById('user-email')
+      const logoutBtn = document.getElementById('logout-btn')
+
+      const tabLogin = document.getElementById('tab-login')
+      const tabRegister = document.getElementById('tab-register')
+      const loginForm = document.getElementById('login-form')
+      const registerForm = document.getElementById('register-form')
+      const loginError = document.getElementById('login-error')
+      const registerError = document.getElementById('register-error')
+
+      const profileUid = document.getElementById('profile-uid')
+      const profileEmail = document.getElementById('profile-email')
+      const profileUsername = document.getElementById('profile-username')
+
+      const uploadForm = document.getElementById('upload-form')
+      const uploadBtn = document.getElementById('upload-btn')
+      const modelNameInput = document.getElementById('model-name')
+      const modelDescInput = document.getElementById('model-desc')
+      const modelFileInput = document.getElementById('model-file')
+      const previewImageInput = document.getElementById('preview-image')
+      const previewContainer = document.getElementById('preview-container')
+      const previewImg = document.getElementById('preview-img')
+      const uploadProgress = document.getElementById('upload-progress')
+      const uploadStatus = document.getElementById('upload-status')
+      const uploadError = document.getElementById('upload-error')
+
+      const galleryGrid = document.getElementById('gallery-grid')
+      const refreshGalleryBtn = document.getElementById('refresh-gallery')
+      const toasts = document.getElementById('toast-container')
+
+      // Ripple effect for all .ripple-container
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('.ripple-container')
+        if (!btn) return
+        const rect = btn.getBoundingClientRect()
+        const ripple = document.createElement('span')
+        ripple.className = 'ripple'
+        const size = Math.max(rect.width, rect.height)
+        ripple.style.width = ripple.style.height = `${size}px`
+        ripple.style.left = `${e.clientX - rect.left - size / 2}px`
+        ripple.style.top = `${e.clientY - rect.top - size / 2}px`
+        btn.appendChild(ripple)
+        ripple.addEventListener('animationend', () => ripple.remove())
+      })
+
+      function showToast(message, type = 'info') {
+        const el = document.createElement('div')
+        el.className = 'rounded-md border border-border bg-surface2 shadow-md2 px-4 py-2 text-sm'
+        el.textContent = message
+        if (type === 'error') el.classList.add('text-red-300', 'border-red-700/60')
+        if (type === 'success') el.classList.add('text-emerald-300', 'border-emerald-700/60')
+        toasts.appendChild(el)
+        setTimeout(() => {
+          el.classList.add('opacity-0', 'transition', 'duration-300', 'ease-material')
+          setTimeout(() => el.remove(), 300)
+        }, 2500)
+      }
+
+      // Auth tabs
+      function activateTab(tab) {
+        if (tab === 'login') {
+          loginForm.classList.remove('hidden')
+          registerForm.classList.add('hidden')
+          tabLogin.classList.add('bg-white/5')
+          tabRegister.classList.remove('bg-white/5')
+        } else {
+          loginForm.classList.add('hidden')
+          registerForm.classList.remove('hidden')
+          tabRegister.classList.add('bg-white/5')
+          tabLogin.classList.remove('bg-white/5')
+        }
+      }
+      tabLogin.addEventListener('click', () => activateTab('login'))
+      tabRegister.addEventListener('click', () => activateTab('register'))
+      activateTab('login')
+
+      // Auth handlers
+      loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault()
+        loginError.classList.add('hidden')
+        try {
+          const email = document.getElementById('login-email').value.trim()
+          const password = document.getElementById('login-password').value
+          await signInWithEmailAndPassword(auth, email, password)
+          showToast('Signed in successfully', 'success')
+        } catch (err) {
+          loginError.textContent = err.message
+          loginError.classList.remove('hidden')
+        }
+      })
+
+      registerForm.addEventListener('submit', async (e) => {
+        e.preventDefault()
+        registerError.classList.add('hidden')
+        try {
+          const username = document.getElementById('reg-username').value.trim()
+          const email = document.getElementById('reg-email').value.trim()
+          const password = document.getElementById('reg-password').value
+          const cred = await createUserWithEmailAndPassword(auth, email, password)
+          if (username) {
+            try { await updateProfile(cred.user, { displayName: username }) } catch {}
+          }
+          const profileRef = doc(db, 'artifacts', APP_ID, 'users', cred.user.uid, 'profile', 'info')
+          await setDoc(profileRef, {
+            uid: cred.user.uid,
+            email,
+            username,
+            createdAt: serverTimestamp()
+          })
+          showToast('Account created', 'success')
+        } catch (err) {
+          registerError.textContent = err.message
+          registerError.classList.remove('hidden')
+        }
+      })
+
+      logoutBtn.addEventListener('click', async () => {
+        await signOut(auth)
+      })
+
+      // State and gallery subscription
+      let galleryUnsub = null
+      let currentUser = null
+      let userProfile = null
+
+      onAuthStateChanged(auth, async (user) => {
+        currentUser = user || null
+        await updateSessionUI()
+        await loadProfile()
+        await subscribeGallery()
+        loadingOverlay.classList.add('opacity-0')
+        loadingOverlay.classList.add('pointer-events-none')
+        setTimeout(() => loadingOverlay.classList.add('hidden'), 300)
+      })
+
+      async function updateSessionUI() {
+        if (currentUser) {
+          authView.classList.add('hidden')
+          appView.classList.remove('hidden')
+          sessionInfo.classList.remove('hidden')
+          userEmailEl.textContent = currentUser.email || ''
+        } else {
+          appView.classList.add('hidden')
+          authView.classList.remove('hidden')
+          sessionInfo.classList.add('hidden')
+        }
+      }
+
+      async function loadProfile() {
+        if (!currentUser) {
+          profileUid.textContent = '-'
+          profileEmail.textContent = '-'
+          profileUsername.textContent = '-'
+          userProfile = null
+          return
+        }
+        profileUid.textContent = currentUser.uid
+        profileEmail.textContent = currentUser.email || ''
+        // Get Firestore profile
+        const infoRef = doc(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'profile', 'info')
+        const snap = await getDoc(infoRef)
+        if (snap.exists()) {
+          userProfile = snap.data()
+          profileUsername.textContent = userProfile.username || currentUser.displayName || '—'
+        } else {
+          userProfile = { username: currentUser.displayName || '' }
+          profileUsername.textContent = userProfile.username || '—'
+        }
+      }
+
+      // Upload handlers
+      previewImageInput.addEventListener('change', () => {
+        const file = previewImageInput.files?.[0]
+        if (file) {
+          const reader = new FileReader()
+          reader.onload = (e) => {
+            previewImg.src = e.target?.result
+            previewContainer.classList.remove('hidden')
+          }
+          reader.readAsDataURL(file)
+        } else {
+          previewContainer.classList.add('hidden')
+          previewImg.removeAttribute('src')
+        }
+      })
+
+      uploadForm.addEventListener('submit', async (e) => {
+        e.preventDefault()
+        uploadError.classList.add('hidden')
+        if (!currentUser) {
+          showToast('Please sign in to upload', 'error')
+          return
+        }
+        try {
+          const name = modelNameInput.value.trim()
+          const desc = modelDescInput.value.trim()
+          const modelFile = modelFileInput.files?.[0]
+          const previewFile = previewImageInput.files?.[0] || null
+          if (!modelFile) {
+            showToast('Please select a model file', 'error')
+            return
+          }
+
+          uploadBtn.disabled = true
+          uploadStatus.textContent = 'Starting upload...'
+          uploadProgress.style.width = '0%'
+
+          // Upload preview image first (optional)
+          let previewUrl = ''
+          if (previewFile) {
+            const pRef = storageRef(storage, `model-previews/${currentUser.uid}/${Date.now()}-${previewFile.name}`)
+            const pTask = uploadBytesResumable(pRef, previewFile)
+            await new Promise((resolve, reject) => {
+              pTask.on('state_changed', null, reject, async () => {
+                previewUrl = await getDownloadURL(pTask.snapshot.ref)
+                resolve()
+              })
+            })
+          }
+
+          // Upload model file with progress bar
+          const mRef = storageRef(storage, `models/${currentUser.uid}/${Date.now()}-${modelFile.name}`)
+          const task = uploadBytesResumable(mRef, modelFile)
+          task.on('state_changed', (snap) => {
+            const pct = Math.round((snap.bytesTransferred / snap.totalBytes) * 100)
+            uploadProgress.style.width = pct + '%'
+            uploadStatus.textContent = `${pct}%`
+          }, (err) => {
+            uploadError.textContent = err.message
+            uploadError.classList.remove('hidden')
+            uploadBtn.disabled = false
+          }, async () => {
+            const fileUrl = await getDownloadURL(task.snapshot.ref)
+
+            const modelsCol = collection(db, 'artifacts', APP_ID, 'public', 'data', 'models')
+            await addDoc(modelsCol, {
+              name,
+              description: desc,
+              fileUrl,
+              previewUrl,
+              uploaderUserId: currentUser.uid,
+              uploaderUsername: userProfile?.username || currentUser.displayName || 'Anonymous',
+              createdAt: serverTimestamp(),
+              likesCount: 0,
+              commentsCount: 0,
+            })
+
+            showToast('Model uploaded successfully', 'success')
+            uploadBtn.disabled = false
+            uploadStatus.textContent = ''
+            uploadProgress.style.width = '0%'
+            uploadForm.reset()
+            previewContainer.classList.add('hidden')
+            previewImg.removeAttribute('src')
+          })
+        } catch (err) {
+          uploadError.textContent = err.message
+          uploadError.classList.remove('hidden')
+          uploadBtn.disabled = false
+        }
+      })
+
+      // Gallery
+      refreshGalleryBtn.addEventListener('click', () => subscribeGallery(true))
+
+      async function subscribeGallery(force = false) {
+        if (galleryUnsub) { galleryUnsub(); galleryUnsub = null }
+        galleryGrid.innerHTML = ''
+        const q = query(collection(db, 'artifacts', APP_ID, 'public', 'data', 'models'), orderBy('createdAt', 'desc'))
+        galleryUnsub = onSnapshot(q, async (snap) => {
+          // Clear and re-render for simplicity
+          galleryGrid.innerHTML = ''
+          const docs = snap.docs
+          for (const d of docs) {
+            const data = d.data()
+            const card = renderModelCard(d.id, data)
+            galleryGrid.appendChild(card)
+            // Retrieve like state for current user
+            if (currentUser) {
+              hydrateLikeState(d.id, card)
+            }
+          }
+          if (docs.length === 0) {
+            const empty = document.createElement('div')
+            empty.className = 'col-span-full text-sm text-gray-400'
+            empty.textContent = 'No models yet. Upload your first model!'
+            galleryGrid.appendChild(empty)
+          }
+        })
+      }
+
+      function renderModelCard(id, data) {
+        const { name, description, fileUrl, previewUrl, uploaderUsername, likesCount = 0, commentsCount = 0 } = data
+        const card = document.createElement('article')
+        card.className = 'rounded-xl bg-surface border border-border shadow-lg2 overflow-hidden flex flex-col'
+
+        // Image
+        const imgWrap = document.createElement('div')
+        imgWrap.className = 'relative aspect-video bg-surface2'
+        if (previewUrl) {
+          const img = document.createElement('img')
+          img.src = previewUrl
+          img.alt = name ? `Preview of ${name}` : 'Model preview'
+          img.className = 'h-full w-full object-cover'
+          imgWrap.appendChild(img)
+        } else {
+          const ph = document.createElement('img')
+          ph.src = '/placeholder.svg?height=360&width=640'
+          ph.alt = 'Model preview placeholder'
+          ph.className = 'h-full w-full object-cover opacity-70'
+          imgWrap.appendChild(ph)
+        }
+
+        // Body
+        const body = document.createElement('div')
+        body.className = 'p-4 flex-1 flex flex-col gap-3'
+        const title = document.createElement('h3')
+        title.className = 'text-sm font-semibold text-pretty'
+        title.textContent = name || 'Untitled Model'
+        const meta = document.createElement('p')
+        meta.className = 'text-xs text-gray-400'
+        meta.textContent = uploaderUsername ? `By ${uploaderUsername}` : ''
+        const desc = document.createElement('p')
+        desc.className = 'text-sm text-gray-300 line-clamp-3'
+        desc.textContent = description || ''
+
+        // Actions
+        const actions = document.createElement('div')
+        actions.className = 'mt-auto pt-2 flex items-center justify-between gap-2'
+        const left = document.createElement('div')
+        left.className = 'flex items-center gap-2'
+
+        // Like button
+        const likeBtn = document.createElement('button')
+        likeBtn.className = 'ripple-container inline-flex items-center gap-1 rounded-md px-3 py-2 text-xs bg-surface2 border border-border hover:bg-white/5 transition ease-material'
+        likeBtn.setAttribute('data-like', id)
+        likeBtn.innerHTML = `
+          <svg class="h-4 w-4 text-gray-300" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12.1 8.64l-.1.1-.11-.11C10.14 6.9 7.1 7.24 5.6 9.1c-1.42 1.74-1.2 4.26.52 5.79L12 20l5.88-5.11c1.73-1.5 1.95-4.03.53-5.78-1.5-1.86-4.53-2.2-6.31-.47z"/>
+          </svg>
+          <span class="like-count">${likesCount}</span>
+        `
+
+        // Comment button
+        const commentBtn = document.createElement('button')
+        commentBtn.className = 'ripple-container inline-flex items-center gap-1 rounded-md px-3 py-2 text-xs bg-surface2 border border-border hover:bg-white/5 transition ease-material'
+        commentBtn.setAttribute('data-comments-toggle', id)
+        commentBtn.innerHTML = `
+          <svg class="h-4 w-4 text-gray-300" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M21 6h-2v9H7l-4 4V6c0-1.1.9-2 2-2h16c1.1 0 2 .9 2 2z"/>
+          </svg>
+          <span class="comment-count">${commentsCount}</span>
+        `
+
+        // Share button
+        const shareBtn = document.createElement('button')
+        shareBtn.className = 'ripple-container inline-flex items-center gap-1 rounded-md px-3 py-2 text-xs bg-surface2 border border-border hover:bg-white/5 transition ease-material'
+        shareBtn.setAttribute('data-share', id)
+        shareBtn.innerHTML = `
+          <svg class="h-4 w-4 text-gray-300" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7a3.07 3.07 0 000-1.39l7.02-4.11A2.99 2.99 0 0018 7.91a3 3 0 10-3-3c0 .23.03.45.08.66l-7.02 4.11a3 3 0 100 4.64l7.02 4.11c-.05.21-.08.43-.08.66a3 3 0 103-3z"/>
+          </svg>
+          <span>Share</span>
+        `
+
+        left.appendChild(likeBtn)
+        left.appendChild(commentBtn)
+
+        const right = document.createElement('div')
+        right.className = 'flex items-center gap-2'
+        const downloadLink = document.createElement('a')
+        downloadLink.href = fileUrl
+        downloadLink.target = '_blank'
+        downloadLink.rel = 'noopener noreferrer'
+        downloadLink.className = 'ripple-container inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-xs font-medium text-white shadow-md hover:bg-primary/90 transition ease-material'
+        downloadLink.innerHTML = `
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 16l4-5h-3V4h-2v7H8l4 5Zm-7 2h14v2H5v-2Z"/></svg>
+          <span>Download</span>
+        `
+        right.appendChild(shareBtn)
+        right.appendChild(downloadLink)
+
+        actions.appendChild(left)
+        actions.appendChild(right)
+
+        // Comments section (collapsible, load on demand)
+        const commentsWrap = document.createElement('div')
+        commentsWrap.className = 'hidden border-t border-border'
+        commentsWrap.innerHTML = `
+          <div class="p-4 space-y-3">
+            <div class="space-y-2 max-h-48 overflow-auto comments-list"></div>
+            <div class="flex items-center gap-2">
+              <input type="text" class="flex-1 rounded-md bg-surface border border-border px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-primary/60 comment-input" placeholder="Write a comment..." />
+              <button class="ripple-container rounded-md bg-primary px-3 py-2 text-xs font-medium hover:bg-primary/90 comment-submit">Post</button>
+            </div>
+            <p class="text-xs text-gray-400">Showing recent comments</p>
+          </div>
+        `
+
+        body.appendChild(title)
+        body.appendChild(meta)
+        body.appendChild(desc)
+        body.appendChild(actions)
+
+        card.appendChild(imgWrap)
+        card.appendChild(body)
+        card.appendChild(commentsWrap)
+
+        // Event wiring
+        likeBtn.addEventListener('click', () => toggleLike(id, card))
+        commentBtn.addEventListener('click', () => toggleComments(id, card))
+        shareBtn.addEventListener('click', async () => {
+          try {
+            const shareData = {
+              title: name || '3D Model',
+              text: description || 'Check out this 3D model',
+              url: fileUrl
+            }
+            if (navigator.share) {
+              await navigator.share(shareData)
+            } else {
+              await navigator.clipboard.writeText(fileUrl)
+              showToast('Link copied to clipboard', 'success')
+            }
+          } catch {}
+        })
+
+        return card
+      }
+
+      async function hydrateLikeState(modelId, card) {
+        if (!currentUser) return
+        // Check if liked by current user
+        const likeIcon = card.querySelector('[data-like] svg')
+        const likeCountEl = card.querySelector('.like-count')
+        const likeDocRef = doc(db, 'artifacts', APP_ID, 'public', 'data', 'models', modelId, 'likes', currentUser.uid)
+        const likeDoc = await getDoc(likeDocRef)
+        if (likeDoc.exists()) {
+          likeIcon.classList.remove('text-gray-300')
+          likeIcon.classList.add('text-primary')
+          card.setAttribute('data-liked', 'true')
+        } else {
+          likeIcon.classList.add('text-gray-300')
+          likeIcon.classList.remove('text-primary')
+          card.setAttribute('data-liked', 'false')
+        }
+        // Count already displayed from doc; keep element for updates
+        likeCountEl.textContent = likeCountEl.textContent
+      }
+
+      async function toggleLike(modelId, card) {
+        if (!currentUser) {
+          showToast('Sign in to like models', 'error')
+          return
+        }
+        const likeIcon = card.querySelector('[data-like] svg')
+        const likeCountEl = card.querySelector('.like-count')
+        const targetModelRef = doc(db, 'artifacts', APP_ID, 'public', 'data', 'models', modelId)
+        const likeRef = doc(db, 'artifacts', APP_ID, 'public', 'data', 'models', modelId, 'likes', currentUser.uid)
+        try {
+          await runTransaction(db, async (trx) => {
+            const likeSnap = await trx.get(likeRef)
+            const modelSnap = await trx.get(targetModelRef)
+            const currentCount = modelSnap.exists() ? (modelSnap.data().likesCount || 0) : 0
+            if (likeSnap.exists()) {
+              // Unlike
+              trx.delete(likeRef)
+              trx.update(targetModelRef, { likesCount: Math.max(0, currentCount - 1) })
+            } else {
+              trx.set(likeRef, { uid: currentUser.uid, createdAt: serverTimestamp() })
+              trx.update(targetModelRef, { likesCount: currentCount + 1 })
+            }
+          })
+          // UI feedback (optimistic)
+          const liked = card.getAttribute('data-liked') === 'true'
+          if (liked) {
+            card.setAttribute('data-liked', 'false')
+            likeIcon.classList.add('text-gray-300'); likeIcon.classList.remove('text-primary')
+            likeCountEl.textContent = Math.max(0, parseInt(likeCountEl.textContent || '0', 10) - 1)
+          } else {
+            card.setAttribute('data-liked', 'true')
+            likeIcon.classList.remove('text-gray-300'); likeIcon.classList.add('text-primary')
+            likeCountEl.textContent = (parseInt(likeCountEl.textContent || '0', 10) + 1)
+          }
+        } catch (e) {
+          showToast('Failed to update like', 'error')
+        }
+      }
+
+      const activeCommentsListeners = new Map()
+      function toggleComments(modelId, card) {
+        const wrap = card.querySelector('.border-t')
+        const list = card.querySelector('.comments-list')
+        const input = card.querySelector('.comment-input')
+        const submit = card.querySelector('.comment-submit')
+        const countEl = card.querySelector('.comment-count')
+
+        const isOpen = !wrap.classList.contains('hidden')
+        if (isOpen) {
+          wrap.classList.add('hidden')
+          // Detach listener
+          const unsub = activeCommentsListeners.get(modelId)
+          if (unsub) { unsub(); activeCommentsListeners.delete(modelId) }
+          return
+        }
+
+        wrap.classList.remove('hidden')
+
+        // Subscribe latest comments
+        const commentsCol = collection(db, 'artifacts', APP_ID, 'public', 'data', 'models', modelId, 'comments')
+        const q = query(commentsCol, orderBy('createdAt', 'desc'), limit(10))
+        const unsub = onSnapshot(q, (snap) => {
+          list.innerHTML = ''
+          snap.forEach(docSnap => {
+            const c = docSnap.data()
+            const item = document.createElement('div')
+            item.className = 'rounded-lg bg-surface px-3 py-2 border border-border'
+            item.innerHTML = `
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs text-gray-400">${c.authorUsername || 'User'}</span>
+                <span class="text-[10px] text-gray-500">${c.createdAt?.toDate ? c.createdAt.toDate().toLocaleString() : ''}</span>
+              </div>
+              <p class="mt-1 text-sm text-gray-200 text-pretty">${escapeHtml(c.text || '')}</p>
+            `
+            list.appendChild(item)
+          })
+        })
+        activeCommentsListeners.set(modelId, unsub)
+
+        submit.onclick = async () => {
+          if (!currentUser) { showToast('Sign in to comment', 'error'); return }
+          const text = (input.value || '').trim()
+          if (!text) return
+          try {
+            const commentsCol = collection(db, 'artifacts', APP_ID, 'public', 'data', 'models', modelId, 'comments')
+            await addDoc(commentsCol, {
+              text,
+              authorUserId: currentUser.uid,
+              authorUsername: userProfile?.username || currentUser.displayName || 'User',
+              createdAt: serverTimestamp()
+            })
+            // Increment commentsCount
+            const targetModelRef = doc(db, 'artifacts', APP_ID, 'public', 'data', 'models', modelId)
+            await runTransaction(db, async (trx) => {
+              const ms = await trx.get(targetModelRef)
+              const curr = ms.exists() ? (ms.data().commentsCount || 0) : 0
+              trx.update(targetModelRef, { commentsCount: curr + 1 })
+            })
+            countEl.textContent = (parseInt(countEl.textContent || '0', 10) + 1)
+            input.value = ''
+          } catch (e) {
+            showToast('Failed to post comment', 'error')
+          }
+        }
+      }
+
+      function escapeHtml(str) {
+        return str.replace(/[&<>"']/g, (m) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))
+      }
+    </script>
+  </body>
+</html>
